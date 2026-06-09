@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema da Escola</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="badge">Sistema Escolar</div>
+    <h1>Portal da Escola</h1>
+    <p class="subtitle">Consulte alunos, cursos e professores via API</p>
+    <div class="header-line"></div>
+  </header>
+
+  <div class="btn-group">
+    <button onclick="buscar('alunos')">
+      <span class="btn-icon">👥</span> Mostrar Alunos
+    </button>
+    <button onclick="buscar('cursos')">
+      <span class="btn-icon">📚</span> Mostrar Cursos
+    </button>
+    <button onclick="buscar('professor')">
+      <span class="btn-icon">🎓</span> Mostrar Professor
+    </button>
+  </div>
+
+  <div id="output">
+    <div class="placeholder">
+      <span class="big">🏫</span>
+      <span>Clique em um botão para consultar os dados da API</span>
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = "http://localhost:3000";
+    const output   = document.getElementById("output");
+
+    function renderAlunos(alunos) {
+      const cards = alunos.map(a => `
+        <div class="card">
+          <div class="card-avatar">🧑‍🎓</div>
+          <div class="card-name">${a.nome}</div>
+          <div class="card-meta">${a.idade} anos</div>
+          <div class="card-id">#${String(a.id).padStart(3, "0")}</div>
+        </div>`).join("");
+
+      return `
+        <div class="section-title">
+          Alunos matriculados
+          <span class="count-badge">${alunos.length}</span>
+        </div>
+        <div class="grid">${cards}</div>`;
+    }
+
+    function renderCursos(cursos) {
+      const items = cursos.map(c => `
+        <div class="course-card">
+          <span class="course-num">${String(c.id).padStart(2, "0")}</span>
+          <span class="course-name">${c.curso}</span>
+        </div>`).join("");
+
+      return `
+        <div class="section-title">
+          Cursos disponíveis
+          <span class="count-badge">${cursos.length}</span>
+        </div>
+        <div class="course-list">${items}</div>`;
+    }
+
+    function renderProfessor(p) {
+      const email = p.email
+        ? `<div class="prof-email">✉️ ${p.email}</div>`
+        : "";
+      return `
+        <div class="section-title">Professor responsável</div>
+        <div class="prof-card">
+          <div class="prof-avatar">👨‍🏫</div>
+          <div class="prof-info">
+            <div class="prof-name">${p.nome}</div>
+            <div class="prof-tag">📖 ${p.disciplina}</div>
+            ${email}
+          </div>
+        </div>`;
+    }
+
+    async function buscar(rota) {
+      output.innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          Buscando dados de /${rota}…
+        </div>`;
+
+      try {
+        const resposta = await fetch(`${BASE_URL}/${rota}`);
+
+        if (!resposta.ok) {
+          throw new Error(`Servidor retornou status ${resposta.status}`);
+        }
+
+        const dados = await resposta.json();
+
+        if (rota === "alunos")         output.innerHTML = renderAlunos(dados);
+        else if (rota === "cursos")    output.innerHTML = renderCursos(dados);
+        else if (rota === "professor") output.innerHTML = renderProfessor(dados);
+
+      } catch (erro) {
+        output.innerHTML = `
+          <div class="error-box">
+            ⚠️
+            <div>
+              <strong>Erro ao buscar dados</strong><br>
+              ${erro.message}.<br>
+              Verifique se a API está rodando com <code>node api.js</code>.
+            </div>
+          </div>`;
+      }
+    }
+  </script>
+
+</body>
+</html>
